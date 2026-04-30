@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Sair...</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="logout-container">
+        <div class="logout-card">
+            <i class="fas fa-spinner fa-spin"></i>
+            <h2>A sair...</h2>
+            <p>A ser redirecionado para a página inicial.</p>
+        </div>
+    </div>
+
+    <script type="module">
+        import { auth } from './config.js';
+        import { signOut } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
+
+        async function fazerLogout() {
+            try {
+                await signOut(auth);
+                window.location.href = 'index.html';
+            } catch (error) {
+                console.error('Erro ao fazer logout:', error);
+                window.location.href = 'index.html';
+            }
+        }
+
+        fazerLogout();
+    </script>
+
+    <style>
+        .logout-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .logout-card {
+            text-align: center;
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+        
+        .logout-card i {
+            font-size: 3rem;
+            color: #667eea;
+            margin-bottom: 1rem;
+        }
+        
+        .logout-card h2 {
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+        
+        .logout-card p {
+            color: #666;
+        }
+        
+        .fa-spin {
+            animation: fa-spin 2s infinite linear;
+        }
+        
+        @keyframes fa-spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</body>
+</html>

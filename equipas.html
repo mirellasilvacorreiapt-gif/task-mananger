@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Equipas - TaskManager Escolar</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <div class="logo">
+                <i class="fas fa-tasks"></i>
+                <span>TaskManager Escolar</span>
+            </div>
+            <div class="user-info" id="userInfo">
+                <i class="fas fa-user-circle"></i>
+                <span id="userName"></span>
+                <a href="logout.html" class="logout-btn">Sair</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <div class="dashboard-container">
+            <aside class="sidebar">
+                <div class="user-profile">
+                    <i class="fas fa-user-graduate"></i>
+                    <h3 id="userNomeDisplay">Carregando...</h3>
+                    <p id="userEmailDisplay"></p>
+                </div>
+                <nav class="sidebar-nav">
+                    <a href="dashboard.html">
+                        <i class="fas fa-home"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="tarefas.html">
+                        <i class="fas fa-tasks"></i>
+                        <span>Minhas Tarefas</span>
+                    </a>
+                    <a href="amigos.html">
+                        <i class="fas fa-user-friends"></i>
+                        <span>Amigos</span>
+                    </a>
+                    <a href="equipas.html" class="active">
+                        <i class="fas fa-users"></i>
+                        <span>Equipas</span>
+                    </a>
+                    <a href="perfil.html">
+                        <i class="fas fa-user-circle"></i>
+                        <span>Meu Perfil</span>
+                    </a>
+                </nav>
+            </aside>
+
+            <div class="dashboard-content">
+                <div class="welcome-section">
+                    <h1><i class="fas fa-users"></i> Equipas de Trabalho</h1>
+                    <p>Cria equipas com os teus amigos para colaborar em tarefas</p>
+                </div>
+
+                <div class="equipas-header">
+                    <button id="criarEquipaBtn" class="btn-primary">
+                        <i class="fas fa-plus"></i> Criar Nova Equipa
+                    </button>
+                </div>
+
+                <div id="equipasList" class="equipas-grid">
+                    <div class="loading">A carregar equipas...</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Criar Equipa (com amigos) -->
+    <div id="equipaModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-users"></i> Criar Nova Equipa</h2>
+                <span class="close">&times;</span>
+            </div>
+            <form id="formEquipa">
+                <div class="form-group">
+                    <label><i class="fas fa-tag"></i> Nome da Equipa *</label>
+                    <input type="text" id="nomeEquipa" required placeholder="Ex: Grupo de Matemática">
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-align-left"></i> Descrição</label>
+                    <textarea id="descricaoEquipa" rows="3" placeholder="Descreve o objetivo da equipa..."></textarea>
+                </div>
+                
+                <!-- Seleção de amigos -->
+                <div class="form-group">
+                    <label><i class="fas fa-user-friends"></i> Adicionar Amigos à Equipa</label>
+                    <div id="amigosSelect" class="amigos-checkbox-list">
+                        <div class="loading-small">A carregar amigos...</div>
+                    </div>
+                    <small>Seleciona os amigos que queres adicionar à equipa</small>
+                </div>
+                
+                <button type="submit" class="btn-submit">Criar Equipa</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Gerir Equipa -->
+    <div id="gerirModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2 id="gerirTitulo"><i class="fas fa-users"></i> Gerir Equipa</h2>
+                <span class="close-gerir">&times;</span>
+            </div>
+            <div id="gerirConteudo"></div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 - TaskManager Escolar | Escola Secundária Dr. Joaquim de Carvalho</p>
+    </footer>
+
+    <script type="module">
+        import { auth, db } from './config.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
+        import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, getDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+        let currentUser = null;
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            currentUser = user;
+            
+            document.getElementById('userName').textContent = user.email ? user.email.split('@')[0] : 'Utilizador';
+            
+            const userDoc = await getDoc(doc(db, 'users', user.uid));
+            if (userDoc.exists()) {
+                document.getElementById('userNomeDisplay').textContent = userDoc.data().nome || user.email.split('@')[0];
+                document.getElementById('userEmailDisplay').textContent = user.email;
+            } else {
+                document.getElementById('userNomeDisplay').textContent = user.email.split('@')[0];
+                document.getElementById('userEmailDisplay').textContent = user.email;
+            }
+            
+            await carregarEquipas();
+            await carregarAmigosParaSelect();
+        });
+
+        // Carregar equipas do user
+        async function carregarEquipas() {
+            const container = document.getElementById('equipasList');
+            container.innerHTML = '<div class="loading">A carregar equipas...</div>';
+            
+            try {
+                const equipasQuery = query(collection(db, 'equipas'), where('membros', 'array-contains', currentUser.uid));
+                const querySnapshot = await getDocs(equipasQuery);
+                
+                if (querySnapshot.empty) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-users"></i>
+                            <p>Ainda não pertences a nenhuma equipa.</p>
+                            <button onclick="document.getElementById('equipaModal').style.display='flex'" class="btn-small">+ Criar Primeira Equipa</button>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                container.innerHTML = '';
+                for (const docSnap of querySnapshot.docs) {
+                    const equipa = docSnap.data();
+                    const isOwner = equipa.criadorUID === currentUser.uid;
+                    
+                    // Contar membros que são amigos (válidos)
+                    const membrosValidos = equipa.membros ? equipa.membros.length : 1;
+                    
+                    container.innerHTML += `
+                        <div class="equipa-card">
+                            <div class="equipa-header">
+                                <i class="fas fa-users"></i>
+                                <h3>${escapeHtml(equipa.nome)}</h3>
+                                ${isOwner ? '<span class="owner-badge">Criador</span>' : ''}
+                            </div>
+                            <p class="equipa-desc">${escapeHtml(equipa.descricao || 'Sem descrição')}</p>
+                            <div class="equipa-membros">
+                                <i class="fas fa-user-friends"></i>
+                                <span>${membrosValidos} membro(s)</span>
+                            </div>
+                            <div class="equipa-actions">
+                                <button class="btn-gerir" data-id="${docSnap.id}" data-nome="${escapeHtml(equipa.nome)}">
+                                    <i class="fas fa-cog"></i> Gerir
+                                </button>
+                                ${isOwner ? `<button class="btn-delete-equipa" data-id="${docSnap.id}"><i class="fas fa-trash"></i> Eliminar</button>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                document.querySelectorAll('.btn-gerir').forEach(btn => {
+                    btn.addEventListener('click', () => abrirGerir(btn.dataset.id, btn.dataset.nome));
+                });
+                document.querySelectorAll('.btn-delete-equipa').forEach(btn => {
+                    btn.addEventListener('click', () => eliminarEquipa(btn.dataset.id));
+                });
+                
+            } catch (error) {
+                console.error('Erro ao carregar equipas:', error);
+                container.innerHTML = '<div class="error">Erro ao carregar equipas.</div>';
+            }
+        }
+
+        // Carregar amigos para o select (checkbox)
+        async function carregarAmigosParaSelect() {
+            const container = document.getElementById('amigosSelect');
+            
+            try {
+                // Buscar amigos do user
+                const enviadosQuery = query(
+                    collection(db, 'amizades'), 
+                    where('utilizadorId', '==', currentUser.uid), 
+                    where('status', '==', 'aceite')
+                );
+                const recebidosQuery = query(
+                    collection(db, 'amizades'), 
+                    where('amigoId', '==', currentUser.uid), 
+                    where('status', '==', 'aceite')
+                );
+                
+                const [enviadosSnap, recebidosSnap] = await Promise.all([
+                    getDocs(enviadosQuery),
+                    getDocs(recebidosQuery)
+                ]);
+                
+                const amigosIds = new Set();
+                enviadosSnap.forEach(doc => amigosIds.add(doc.data().amigoId));
+                recebidosSnap.forEach(doc => amigosIds.add(doc.data().utilizadorId));
+                
+                if (amigosIds.size === 0) {
+                    container.innerHTML = '<p class="no-amigos">⚠️ Ainda não tens amigos. Vai à página <a href="amigos.html">Amigos</a> para adicionar alguns!</p>';
+                    return;
+                }
+                
+                let html = '<div class="amigos-grid-select">';
+                for (const amigoId of amigosIds) {
+                    const userDoc = await getDoc(doc(db, 'users', amigoId));
+                    if (userDoc.exists()) {
+                        const userData = userDoc.data();
+                        html += `
+                            <label class="amigo-checkbox">
+                                <input type="checkbox" value="${amigoId}">
+                                <i class="fas fa-user-circle"></i>
+                                <div>
+                                    <strong>${escapeHtml(userData.nome || 'Utilizador')}</strong>
+                                    <small>${userData.email}</small>
+                                </div>
+                            </label>
+                        `;
+                    }
+                }
+                html += '</div>';
+                container.innerHTML = html;
+                
+            } catch (error) {
+                console.error('Erro ao carregar amigos:', error);
+                container.innerHTML = '<div class="error">Erro ao carregar amigos.</div>';
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Modal Criar Equipa
+        document.getElementById('criarEquipaBtn').addEventListener('click', () => {
+            document.getElementById('formEquipa').reset();
+            document.getElementById('equipaModal').style.display = 'flex';
+            // Recarregar amigos para garantir lista atualizada
+            carregarAmigosParaSelect();
+        });
+
+        document.querySelector('.close').addEventListener('click', () => {
+            document.getElementById('equipaModal').style.display = 'none';
+        });
+
+        // Submeter criação de equipa
+        document.getElementById('formEquipa').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const nome = document.getElementById('nomeEquipa').value;
+            if (!nome) {
+                alert('Por favor, insere um nome para a equipa.');
+                return;
+            }
+            
+            // Obter amigos selecionados
+            const selectedAmigos = [];
+            document.querySelectorAll('#amigosSelect input[type="checkbox"]:checked').forEach(checkbox => {
+                selectedAmigos.push(checkbox.value);
+            });
+            
+            // Membros = o próprio user + amigos selecionados
+            const membros = [currentUser.uid, ...selectedAmigos];
+            
+            const equipaData = {
+                nome: nome,
+                descricao: document.getElementById('descricaoEquipa').value || '',
+                criadorUID: currentUser.uid,
+                membros: membros,
+                dataCriacao: new Date().toISOString()
+            };
+            
+            const submitBtn = document.querySelector('#formEquipa .btn-submit');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'A criar...';
+            
+            try {
+                await addDoc(collection(db, 'equipas'), equipaData);
+                document.getElementById('equipaModal').style.display = 'none';
+                await carregarEquipas();
+                alert('Equipa criada com sucesso! 🎉');
+            } catch (error) {
+                console.error('Erro ao criar equipa:', error);
+                alert('Erro ao criar equipa. Tenta novamente.');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Criar Equipa';
+            }
+        });
+
+        // Abrir modal de gerir equipa
+        async function abrirGerir(equipaId, nome) {
+            const equipaRef = doc(db, 'equipas', equipaId);
+            const equipaDoc = await getDoc(equipaRef);
+            if (!equipaDoc.exists()) return;
+            
+            const equipa = equipaDoc.data();
+            const isOwner = equipa.criadorUID === currentUser.uid;
+            
+            let membrosHTML = '<h3>👥 Membros da Equipa</h3><ul class="membros-list">';
+            for (const membroId of equipa.membros) {
+                const userDoc = await getDoc(doc(db, 'users', membroId));
+                const userNome = userDoc.exists() ? userDoc.data().nome : 'Utilizador';
+                const userEmail = userDoc.exists() ? userDoc.data().email : membroId;
+                membrosHTML += `
+                    <li>
+                        <div class="membro-info">
+                            <i class="fas fa-user"></i>
+                            <div>
+                                <strong>${escapeHtml(userNome)}</strong>
+                                <small>${userEmail}</small>
+                            </div>
+                        </div>
+                        <div class="membro-badges">
+                            ${membroId === equipa.criadorUID ? '<span class="owner-tag">👑 Criador</span>' : ''}
+                            ${isOwner && membroId !== currentUser.uid ? `<button class="remover-membro" data-id="${membroId}">Remover</button>` : ''}
+                        </div>
+                    </li>
+                `;
+            }
+            membrosHTML += '</ul>';
+            
+            if (isOwner) {
+                // Buscar amigos que não estão na equipa
+                const amigosDisponiveis = await getAmigosNaoNaEquipa(equipa.membros);
+                
+                if (amigosDisponiveis.length > 0) {
+                    membrosHTML += `
+                        <div class="convidar-section">
+                            <h3>➕ Adicionar Amigos</h3>
+                            <div class="amigos-add-list">
+                                ${amigosDisponiveis.map(amigo => `
+                                    <button class="add-membro-btn" data-id="${amigo.id}">
+                                        <i class="fas fa-user-plus"></i> ${escapeHtml(amigo.nome)}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    membrosHTML += `<p class="no-amigos-msg">✅ Todos os teus amigos já estão nesta equipa!</p>`;
+                }
+            }
+            
+            document.getElementById('gerirTitulo').innerHTML = `<i class="fas fa-users"></i> ${escapeHtml(nome)}`;
+            document.getElementById('gerirConteudo').innerHTML = membrosHTML;
+            document.getElementById('gerirModal').style.display = 'flex';
+            
+            if (isOwner) {
+                document.querySelectorAll('.add-membro-btn').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const amigoId = btn.dataset.id;
+                        await updateDoc(equipaRef, {
+                            membros: arrayUnion(amigoId)
+                        });
+                        alert('Amigo adicionado à equipa!');
+                        document.getElementById('gerirModal').style.display = 'none';
+                        await carregarEquipas();
+                    });
+                });
+                
+                document.querySelectorAll('.remover-membro').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const membroId = btn.dataset.id;
+                        if (confirm('Remover este membro da equipa?')) {
+                            await updateDoc(equipaRef, {
+                                membros: arrayRemove(membroId)
+                            });
+                            alert('Membro removido!');
+                            document.getElementById('gerirModal').style.display = 'none';
+                            await carregarEquipas();
+                        }
+                    });
+                });
+            }
+        }
+        
+        async function getAmigosNaoNaEquipa(membrosAtuais) {
+            // Buscar amigos do user
+            const enviadosQuery = query(
+                collection(db, 'amizades'), 
+                where('utilizadorId', '==', currentUser.uid), 
+                where('status', '==', 'aceite')
+            );
+            const recebidosQuery = query(
+                collection(db, 'amizades'), 
+                where('amigoId', '==', currentUser.uid), 
+                where('status', '==', 'aceite')
+            );
+            
+            const [enviadosSnap, recebidosSnap] = await Promise.all([
+                getDocs(enviadosQuery),
+                getDocs(recebidosQuery)
+            ]);
+            
+            const amigosIds = new Set();
+            enviadosSnap.forEach(doc => amigosIds.add(doc.data().amigoId));
+            recebidosSnap.forEach(doc => amigosIds.add(doc.data().utilizadorId));
+            
+            // Filtrar amigos que não estão na equipa
+            const amigosNaoNaEquipa = [];
+            for (const amigoId of amigosIds) {
+                if (!membrosAtuais.includes(amigoId)) {
+                    const userDoc = await getDoc(doc(db, 'users', amigoId));
+                    if (userDoc.exists()) {
+                        amigosNaoNaEquipa.push({
+                            id: amigoId,
+                            nome: userDoc.data().nome
+                        });
+                    }
+                }
+            }
+            return amigosNaoNaEquipa;
+        }
+
+        // Eliminar equipa
+        async function eliminarEquipa(id) {
+            if (confirm('⚠️ Tens a certeza que queres eliminar esta equipa? Todas as tarefas associadas também serão eliminadas. Esta ação não pode ser desfeita!')) {
+                try {
+                    // Eliminar tarefas da equipa
+                    const tarefasQuery = query(collection(db, 'tarefas'), where('equipaId', '==', id));
+                    const tarefasSnapshot = await getDocs(tarefasQuery);
+                    for (const doc of tarefasSnapshot.docs) {
+                        await deleteDoc(doc.ref);
+                    }
+                    
+                    // Eliminar equipa
+                    await deleteDoc(doc(db, 'equipas', id));
+                    await carregarEquipas();
+                    alert('Equipa eliminada com sucesso!');
+                } catch (error) {
+                    console.error('Erro ao eliminar equipa:', error);
+                    alert('Erro ao eliminar equipa.');
+                }
+            }
+        }
+
+        // Fechar modais
+        document.querySelector('.close-gerir').addEventListener('click', () => {
+            document.getElementById('gerirModal').style.display = 'none';
+        });
+
+        window.onclick = (event) => {
+            if (event.target.classList.contains('modal')) {
+                event.target.style.display = 'none';
+            }
+        };
+    </script>
+</body>
+</html>

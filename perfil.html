@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Perfil - TaskManager Escolar</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <div class="logo">
+                <i class="fas fa-tasks"></i>
+                <span>TaskManager Escolar</span>
+            </div>
+            <div class="user-info" id="userInfo">
+                <i class="fas fa-user-circle"></i>
+                <span id="userName"></span>
+                <a href="logout.html" class="logout-btn">Sair</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <div class="dashboard-container">
+            <aside class="sidebar">
+                <div class="user-profile">
+                    <i class="fas fa-user-graduate"></i>
+                    <h3 id="userNomeDisplay">Carregando...</h3>
+                    <p id="userEmailDisplay"></p>
+                </div>
+                <nav class="sidebar-nav">
+                    <a href="dashboard.html">
+                        <i class="fas fa-home"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="tarefas.html">
+                        <i class="fas fa-tasks"></i>
+                        <span>Minhas Tarefas</span>
+                    </a>
+                    <a href="amigos.html">
+                        <i class="fas fa-user-friends"></i>
+                        <span>Amigos</span>
+                    </a>
+                    <a href="equipas.html">
+                        <i class="fas fa-users"></i>
+                        <span>Equipas</span>
+                    </a>
+                    <a href="perfil.html" class="active">
+                        <i class="fas fa-user-circle"></i>
+                        <span>Meu Perfil</span>
+                    </a>
+                </nav>
+            </aside>
+
+            <div class="dashboard-content">
+                <div class="welcome-section">
+                    <h1><i class="fas fa-user-circle"></i> Meu Perfil</h1>
+                    <p>Gerir a tua informação pessoal</p>
+                </div>
+
+                <div class="profile-container">
+    <div class="profile-avatar-section">
+        <div class="profile-avatar">
+            <i class="fas fa-user-graduate"></i>
+        </div>
+        <button id="changeAvatarBtn" class="btn-small">
+            <i class="fas fa-camera"></i> Alterar Avatar
+        </button>
+    </div>
+
+    <form id="perfilForm" class="profile-form">
+        <div class="form-group">
+            <label><i class="fas fa-user"></i> Nome Completo</label>
+            <input type="text" id="nome" required placeholder="Teu nome completo">
+        </div>
+
+        <div class="form-group">
+            <label><i class="fas fa-envelope"></i> Email</label>
+            <input type="email" id="email" disabled readonly>
+            <small>O email não pode ser alterado</small>
+        </div>
+
+        <div class="form-group">
+            <label><i class="fas fa-graduation-cap"></i> Turma</label>
+            <input type="text" id="turma" placeholder="Ex: 12ºA, 11ºB">
+        </div>
+
+        <div class="form-group">
+            <label><i class="fas fa-calendar"></i> Data de Registo</label>
+            <input type="text" id="dataRegisto" disabled readonly>
+        </div>
+
+        <div class="profile-stats">
+            <div class="profile-stat">
+                <i class="fas fa-tasks"></i>
+                <span id="statTotalTarefas">0</span>
+                <small>Tarefas Totais</small>
+            </div>
+            <div class="profile-stat">
+                <i class="fas fa-check-circle"></i>
+                <span id="statTarefasConcluidas">0</span>
+                <small>Concluídas</small>
+            </div>
+            <div class="profile-stat">
+                <i class="fas fa-users"></i>
+                <span id="statEquipas">0</span>
+                <small>Equipas</small>
+            </div>
+            <div class="profile-stat">
+                <i class="fas fa-user-friends"></i>
+                <span id="statAmigos">0</span>
+                <small>Amigos</small>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-submit">
+            <i class="fas fa-save"></i> Guardar Alterações
+        </button>
+    </form>
+
+    <div class="security-section">
+        <h3><i class="fas fa-shield-alt"></i> Segurança</h3>
+        <button id="changePasswordBtn" class="btn-secondary">
+            <i class="fas fa-key"></i> Alterar Palavra-passe
+        </button>
+    </div>
+</div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Alterar Password -->
+    <div id="passwordModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-key"></i> Alterar Palavra-passe</h2>
+                <span class="close-password">&times;</span>
+            </div>
+            <form id="passwordForm">
+                <div class="form-group">
+                    <label><i class="fas fa-lock"></i> Nova Palavra-passe</label>
+                    <input type="password" id="novaPassword" required minlength="6">
+                    <div class="error-message" id="passwordError"></div>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-lock"></i> Confirmar Palavra-passe</label>
+                    <input type="password" id="confirmPassword" required>
+                </div>
+                <button type="submit" class="btn-submit">Atualizar Password</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Escolher Avatar -->
+    <div id="avatarModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-camera"></i> Escolher Avatar</h2>
+                <span class="close-avatar">&times;</span>
+            </div>
+            <div class="avatar-options">
+                <div class="avatar-option" data-avatar="user-graduate">
+                    <i class="fas fa-user-graduate"></i>
+                </div>
+                <div class="avatar-option" data-avatar="user-astronaut">
+                    <i class="fas fa-user-astronaut"></i>
+                </div>
+                <div class="avatar-option" data-avatar="user-ninja">
+                    <i class="fas fa-user-ninja"></i>
+                </div>
+                <div class="avatar-option" data-avatar="user-tie">
+                    <i class="fas fa-user-tie"></i>
+                </div>
+                <div class="avatar-option" data-avatar="user-md">
+                    <i class="fas fa-user-md"></i>
+                </div>
+                <div class="avatar-option" data-avatar="user-circle">
+                    <i class="fas fa-user-circle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 - TaskManager Escolar | Escola Secundária Dr. Joaquim de Carvalho</p>
+    </footer>
+
+    <script type="module">
+        import { auth, db } from './config.js';
+        import { onAuthStateChanged, updatePassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
+        import { collection, query, where, getDocs, doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+        let currentUser = null;
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            currentUser = user;
+            
+            document.getElementById('userName').textContent = user.email ? user.email.split('@')[0] : 'Utilizador';
+            
+            await carregarPerfil();
+            await carregarEstatisticas();
+        });
+
+        async function carregarPerfil() {
+            const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+            
+            if (userDoc.exists()) {
+                const data = userDoc.data();
+                document.getElementById('userNomeDisplay').textContent = data.nome || currentUser.email.split('@')[0];
+                document.getElementById('userEmailDisplay').textContent = currentUser.email;
+                document.getElementById('nome').value = data.nome || '';
+                document.getElementById('email').value = currentUser.email;
+                document.getElementById('turma').value = data.turma || '';
+                document.getElementById('dataRegisto').value = data.dataRegisto ? new Date(data.dataRegisto).toLocaleDateString('pt-PT') : 'N/A';
+                
+                // Avatar
+                const avatarIcon = data.avatar || 'user-graduate';
+                document.querySelector('.profile-avatar i').className = `fas fa-${avatarIcon}`;
+            }
+        }
+
+        async function carregarEstatisticas() {
+            // Tarefas
+            const tarefasQuery = query(collection(db, 'tarefas'), where('utilizadorId', '==', currentUser.uid));
+            const tarefasSnap = await getDocs(tarefasQuery);
+            let total = 0, concluidas = 0;
+            tarefasSnap.forEach(doc => {
+                total++;
+                if (doc.data().status === 'concluida') concluidas++;
+            });
+            document.getElementById('statTotalTarefas').textContent = total;
+            document.getElementById('statTarefasConcluidas').textContent = concluidas;
+            
+            // Equipas
+            const equipasQuery = query(collection(db, 'equipas'), where('membros', 'array-contains', currentUser.uid));
+            const equipasSnap = await getDocs(equipasQuery);
+            document.getElementById('statEquipas').textContent = equipasSnap.size;
+            
+            // Amigos
+            const enviadosQuery = query(collection(db, 'amizades'), where('utilizadorId', '==', currentUser.uid), where('status', '==', 'aceite'));
+            const recebidosQuery = query(collection(db, 'amizades'), where('amigoId', '==', currentUser.uid), where('status', '==', 'aceite'));
+            const [enviados, recebidos] = await Promise.all([getDocs(enviadosQuery), getDocs(recebidosQuery)]);
+            document.getElementById('statAmigos').textContent = enviados.size + recebidos.size;
+        }
+
+        // Guardar perfil
+        document.getElementById('perfilForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const nome = document.getElementById('nome').value;
+            const turma = document.getElementById('turma').value;
+            
+            try {
+                await updateDoc(doc(db, 'users', currentUser.uid), {
+                    nome: nome,
+                    turma: turma
+                });
+                alert('Perfil atualizado com sucesso! ✅');
+                await carregarPerfil();
+            } catch (error) {
+                console.error('Erro:', error);
+                alert('Erro ao atualizar perfil.');
+            }
+        });
+
+        // Modal Password
+        const passwordModal = document.getElementById('passwordModal');
+        document.getElementById('changePasswordBtn').addEventListener('click', () => {
+            passwordModal.style.display = 'flex';
+        });
+        
+        document.querySelector('.close-password').addEventListener('click', () => {
+            passwordModal.style.display = 'none';
+        });
+        
+        document.getElementById('passwordForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const novaPassword = document.getElementById('novaPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            
+            if (novaPassword !== confirmPassword) {
+                alert('As palavras-passe não coincidem!');
+                return;
+            }
+            if (novaPassword.length < 6) {
+                alert('A palavra-passe deve ter pelo menos 6 caracteres.');
+                return;
+            }
+            
+            try {
+                await updatePassword(currentUser, novaPassword);
+                alert('Palavra-passe alterada com sucesso! 🔐');
+                passwordModal.style.display = 'none';
+                document.getElementById('passwordForm').reset();
+            } catch (error) {
+                console.error('Erro:', error);
+                alert('Erro ao alterar palavra-passe. Tenta novamente.');
+            }
+        });
+
+        // Modal Avatar
+        const avatarModal = document.getElementById('avatarModal');
+        document.getElementById('changeAvatarBtn').addEventListener('click', () => {
+            avatarModal.style.display = 'flex';
+        });
+        
+        document.querySelector('.close-avatar').addEventListener('click', () => {
+            avatarModal.style.display = 'none';
+        });
+        
+        document.querySelectorAll('.avatar-option').forEach(option => {
+            option.addEventListener('click', async () => {
+                const avatar = option.dataset.avatar;
+                await updateDoc(doc(db, 'users', currentUser.uid), { avatar: avatar });
+                document.querySelector('.profile-avatar i').className = `fas fa-${avatar}`;
+                avatarModal.style.display = 'none';
+                alert('Avatar alterado!');
+            });
+        });
+
+        window.onclick = (event) => {
+            if (event.target.classList.contains('modal')) {
+                event.target.style.display = 'none';
+            }
+        };
+    </script>
+</body>
+</html>

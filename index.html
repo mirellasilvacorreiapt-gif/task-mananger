@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>School Task Manager - Gestão de Tarefas</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- FontAwesome para ícones (permitido pelo enunciado) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <div class="logo">
+                <i class="fas fa-tasks"></i>
+                <span>TaskManager Escolar</span>
+            </div>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="index.html" class="active">Início</a></li>
+                <li><a href="login.html">Login</a></li>
+                <li><a href="registar.html">Registar</a></li>
+            </ul>
+            <div class="user-info" id="userInfo" style="display: none;">
+                <i class="fas fa-user-circle"></i>
+                <span id="userName"></span>
+                <a href="logout.html" class="logout-btn">Sair</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+            <h1>Bem-vindo ao <span class="highlight">TaskManager Escolar</span></h1>
+            <p>Organize as tuas tarefas, trabalha em equipa e nunca mais percas prazos!</p>
+            <div class="cta-buttons">
+                <a href="registar.html" class="btn btn-primary">Começar Agora</a>
+                <a href="login.html" class="btn btn-secondary">Já tenho conta</a>
+            </div>
+        </section>
+
+        <section class="features">
+            <h2>Funcionalidades</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <i class="fas fa-users"></i>
+                    <h3>Trabalho em Equipa</h3>
+                    <p>Cria equipas e convida colegas para colaborar nas tarefas.</p>
+                </div>
+                <div class="feature-card">
+                    <i class="fas fa-flag-checkered"></i>
+                    <h3>Prioridades</h3>
+                    <p>Define prioridades (Alta/Média/Baixa) para não perderes o foco.</p>
+                </div>
+                <div class="feature-card">
+                    <i class="fas fa-calendar-alt"></i>
+                    <h3>Prazos</h3>
+                    <p>Controla prazos de entrega e recebe alertas visuais.</p>
+                </div>
+                <div class="feature-card">
+                    <i class="fas fa-comments"></i>
+                    <h3>Chat</h3>
+                    <p>Discute cada tarefa com a tua equipa através do chat privado.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="counter-section">
+            <div class="visitor-counter">
+                <i class="fas fa-eye"></i>
+                <span>Visitas: </span>
+                <span id="contadorVisitas">0</span>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 - TaskManager Escolar | Escola Secundária Dr. Joaquim de Carvalho</p>
+    </footer>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
+        import { getFirestore } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB5l_cZRx3cxsp9rhceb4MkebFEIZo5MC8",
+            authDomain: "school-task-manager-652ca.firebaseapp.com",
+            projectId: "school-task-manager-652ca",
+            storageBucket: "school-task-manager-652ca.firebasestorage.app",
+            messagingSenderId: "591378073355",
+            appId: "1:591378073355:web:6899571cb2a4f96c32040e",
+            measurementId: "G-7QDPBP7ZF2"
+        };
+
+        // Inicializar Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Verificar estado de autenticação
+        onAuthStateChanged(auth, (user) => {
+            const navLinks = document.getElementById('navLinks');
+            const userInfo = document.getElementById('userInfo');
+            const userNameSpan = document.getElementById('userName');
+            
+            if (user) {
+                // Utilizador logado
+                navLinks.style.display = 'none';
+                userInfo.style.display = 'flex';
+                // Mostrar email ou nome (depois vamos buscar o nome do Firestore)
+                userNameSpan.textContent = user.email ? user.email.split('@')[0] : 'Utilizador';
+            } else {
+                // Utilizador não logado
+                navLinks.style.display = 'flex';
+                userInfo.style.display = 'none';
+            }
+        });
+
+        // Contador de visitas com cookie
+        function atualizarContador() {
+            let visitas = 1;
+            // Ler cookie existente
+            const cookieMatch = document.cookie.match(/contadorVisitas=(\d+)/);
+            if (cookieMatch) {
+                visitas = parseInt(cookieMatch[1]) + 1;
+            }
+            // Guardar cookie por 365 dias
+            document.cookie = `contadorVisitas=${visitas}; max-age=${365 * 24 * 60 * 60}; path=/`;
+            document.getElementById('contadorVisitas').textContent = visitas;
+        }
+        
+        atualizarContador();
+    </script>
+</body>
+</html>

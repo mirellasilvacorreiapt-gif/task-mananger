@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amigos - TaskManager Escolar</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <div class="logo">
+                <i class="fas fa-tasks"></i>
+                <span>TaskManager Escolar</span>
+            </div>
+            <div class="user-info" id="userInfo">
+                <i class="fas fa-user-circle"></i>
+                <span id="userName"></span>
+                <a href="logout.html" class="logout-btn">Sair</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <div class="dashboard-container">
+            <aside class="sidebar">
+                <div class="user-profile">
+                    <i class="fas fa-user-graduate"></i>
+                    <h3 id="userNomeDisplay">Carregando...</h3>
+                    <p id="userEmailDisplay"></p>
+                </div>
+                <nav class="sidebar-nav">
+                    <a href="dashboard.html">
+                        <i class="fas fa-home"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="tarefas.html">
+                        <i class="fas fa-tasks"></i>
+                        <span>Minhas Tarefas</span>
+                    </a>
+                    <a href="amigos.html" class="active">
+                        <i class="fas fa-user-friends"></i>
+                        <span>Amigos</span>
+                    </a>
+                    <a href="equipas.html">
+                        <i class="fas fa-users"></i>
+                        <span>Equipas</span>
+                    </a>
+                    <a href="perfil.html">
+                        <i class="fas fa-user-circle"></i>
+                        <span>Meu Perfil</span>
+                    </a>
+                </nav>
+            </aside>
+
+            <div class="dashboard-content">
+                <div class="welcome-section">
+                    <h1><i class="fas fa-user-friends"></i> Meus Amigos</h1>
+                    <p>Adiciona amigos para colaborar em equipas</p>
+                </div>
+
+                <div class="pending-requests">
+                    <h3><i class="fas fa-clock"></i> Pedidos Pendentes</h3>
+                    <div id="pedidosPendentes" class="requests-list">
+                        <div class="loading">A carregar...</div>
+                    </div>
+                </div>
+
+                <div class="friends-section">
+                    <h3><i class="fas fa-check-circle"></i> Amigos</h3>
+                    <div id="amigosList" class="friends-grid">
+                        <div class="loading">A carregar...</div>
+                    </div>
+                </div>
+
+                <div class="search-users">
+                    <h3><i class="fas fa-search"></i> Adicionar por Nome/Email</h3>
+                    <div class="search-box">
+                        <input type="text" id="searchInput" placeholder="Nome ou email do colega...">
+                        <button id="searchBtn" class="btn-search">
+                            <i class="fas fa-search"></i> Procurar
+                        </button>
+                    </div>
+                    <div id="searchResults" class="search-results"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Chat Flutuante -->
+    <div class="chat-section" id="chatSection" style="display: none;">
+        <div class="chat-header">
+            <h3><i class="fas fa-comments"></i> Chat com <span id="chatAmigoNome"></span></h3>
+            <button id="closeChatBtn" class="close-chat">&times;</button>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="loading">A carregar mensagens...</div>
+        </div>
+        <div class="chat-input">
+            <input type="text" id="chatInput" placeholder="Escreve uma mensagem...">
+            <button id="sendMessageBtn"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 - TaskManager Escolar | Escola Secundária Dr. Joaquim de Carvalho</p>
+    </footer>
+
+    <script type="module">
+        import { auth, db } from './config.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
+        import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, getDoc, orderBy } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+        import { onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+        let currentUser = null;
+        let chatAmigoId = null;
+        let chatUnsubscribe = null;
+        let mensagensNaoLidas = 0;
+        let titleInterval = null;
+        let originalTitle = document.title;
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            currentUser = user;
+            
+            document.getElementById('userName').textContent = user.email ? user.email.split('@')[0] : 'Utilizador';
+            
+            const userDoc = await getDoc(doc(db, 'users', user.uid));
+            if (userDoc.exists()) {
+                document.getElementById('userNomeDisplay').textContent = userDoc.data().nome || user.email.split('@')[0];
+                document.getElementById('userEmailDisplay').textContent = user.email;
+            } else {
+                document.getElementById('userNomeDisplay').textContent = user.email.split('@')[0];
+                document.getElementById('userEmailDisplay').textContent = user.email;
+            }
+            
+            await carregarPedidosPendentes();
+            await carregarAmigosComChat();
+        });
+
+        // ===== FUNÇÕES DE NOTIFICAÇÃO =====
+        function tocarSomNotificacao() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 880;
+                gainNode.gain.value = 0.2;
+                
+                oscillator.start();
+                gainNode.gain.exponentialRampToValueAtTime(0.00001, audioContext.currentTime + 0.3);
+                oscillator.stop(audioContext.currentTime + 0.3);
+            } catch(e) { console.log('Som não suportado'); }
+        }
+
+        function piscarTitulo() {
+            if (document.hidden) {
+                let count = 0;
+                if (titleInterval) clearInterval(titleInterval);
+                titleInterval = setInterval(() => {
+                    document.title = count % 2 === 0 ? `💬 Nova mensagem! - TaskManager` : originalTitle;
+                    count++;
+                    if (count > 10) {
+                        clearInterval(titleInterval);
+                        document.title = originalTitle;
+                    }
+                }, 800);
+            }
+        }
+
+        function pararPiscarTitulo() {
+            if (titleInterval) {
+                clearInterval(titleInterval);
+                document.title = originalTitle;
+            }
+        }
+
+        function mostrarToast(mensagem, remetente) {
+            let toast = document.querySelector('.toast-notification');
+            if (toast) toast.remove();
+            
+            toast = document.createElement('div');
+            toast.className = 'toast-notification';
+            toast.innerHTML = `
+                <div class="toast-icon">
+                    <i class="fas fa-comment-dots"></i>
+                </div>
+                <div class="toast-content">
+                    <strong>${escapeHtml(remetente)}</strong>
+                    <p>${escapeHtml(mensagem.substring(0, 50))}${mensagem.length > 50 ? '...' : ''}</p>
+                </div>
+                <button class="toast-close">&times;</button>
+            `;
+            
+            document.body.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 100);
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+            
+            toast.querySelector('.toast-close').onclick = () => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            };
+            
+            tocarSomNotificacao();
+            piscarTitulo();
+        }
+
+        function atualizarBadgeNotificacoes() {
+            let badge = document.querySelector('.notification-badge');
+            if (mensagensNaoLidas > 0) {
+                if (!badge) {
+                    badge = document.createElement('span');
+                    badge.className = 'notification-badge';
+                    const chatLink = document.querySelector('.sidebar-nav a[href="amigos.html"]');
+                    if (chatLink) chatLink.style.position = 'relative';
+                    if (chatLink) chatLink.appendChild(badge);
+                }
+                badge.textContent = mensagensNaoLidas > 9 ? '9+' : mensagensNaoLidas;
+                badge.style.display = 'flex';
+            } else if (badge) {
+                badge.style.display = 'none';
+            }
+        }
+
+        // ===== FUNÇÕES PRINCIPAIS =====
+        async function carregarPedidosPendentes() {
+            const container = document.getElementById('pedidosPendentes');
+            
+            try {
+                const pedidosQuery = query(
+                    collection(db, 'amizades'), 
+                    where('amigoId', '==', currentUser.uid),
+                    where('status', '==', 'pendente')
+                );
+                const snapshot = await getDocs(pedidosQuery);
+                
+                if (snapshot.empty) {
+                    container.innerHTML = '<div class="empty-state">Nenhum pedido pendente.</div>';
+                    return;
+                }
+                
+                let html = '';
+                for (const docSnap of snapshot.docs) {
+                    const pedido = docSnap.data();
+                    const userDoc = await getDoc(doc(db, 'users', pedido.utilizadorId));
+                    const nome = userDoc.exists() ? userDoc.data().nome : 'Utilizador';
+                    const email = userDoc.exists() ? userDoc.data().email : '';
+                    
+                    html += `
+                        <div class="request-card">
+                            <div class="request-info">
+                                <i class="fas fa-user-plus"></i>
+                                <div>
+                                    <strong>${escapeHtml(nome)}</strong>
+                                    <small>${email}</small>
+                                    <span>quer ser teu amigo</span>
+                                </div>
+                            </div>
+                            <div class="request-actions">
+                                <button class="accept-btn" data-id="${docSnap.id}" data-uid="${pedido.utilizadorId}">
+                                    <i class="fas fa-check"></i> Aceitar
+                                </button>
+                                <button class="reject-btn" data-id="${docSnap.id}">
+                                    <i class="fas fa-times"></i> Recusar
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+                container.innerHTML = html;
+                
+                document.querySelectorAll('.accept-btn').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        await updateDoc(doc(db, 'amizades', btn.dataset.id), {
+                            status: 'aceite',
+                            dataAceite: new Date().toISOString()
+                        });
+                        alert('Amizade aceite! 🎉');
+                        await carregarPedidosPendentes();
+                        await carregarAmigosComChat();
+                    });
+                });
+                
+                document.querySelectorAll('.reject-btn').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        if (confirm('Tens a certeza que queres recusar este pedido?')) {
+                            await deleteDoc(doc(db, 'amizades', btn.dataset.id));
+                            await carregarPedidosPendentes();
+                        }
+                    });
+                });
+                
+            } catch (error) {
+                console.error('Erro:', error);
+                container.innerHTML = '<div class="error">Erro ao carregar pedidos.</div>';
+            }
+        }
+
+        async function carregarAmigosComChat() {
+            const container = document.getElementById('amigosList');
+            
+            try {
+                const enviadosQuery = query(
+                    collection(db, 'amizades'),
+                    where('utilizadorId', '==', currentUser.uid),
+                    where('status', '==', 'aceite')
+                );
+                const recebidosQuery = query(
+                    collection(db, 'amizades'),
+                    where('amigoId', '==', currentUser.uid),
+                    where('status', '==', 'aceite')
+                );
+                
+                const [enviadosSnap, recebidosSnap] = await Promise.all([
+                    getDocs(enviadosQuery),
+                    getDocs(recebidosQuery)
+                ]);
+                
+                const amigosIds = new Set();
+                enviadosSnap.forEach(doc => amigosIds.add(doc.data().amigoId));
+                recebidosSnap.forEach(doc => amigosIds.add(doc.data().utilizadorId));
+                
+                if (amigosIds.size === 0) {
+                    container.innerHTML = '<div class="empty-state"><i class="fas fa-user-friends"></i><p>Ainda não tens amigos. Adiciona alguém usando a pesquisa abaixo!</p></div>';
+                    return;
+                }
+                
+                let html = '';
+                for (const amigoId of amigosIds) {
+                    const userDoc = await getDoc(doc(db, 'users', amigoId));
+                    if (userDoc.exists()) {
+                        const userData = userDoc.data();
+                        html += `
+                            <div class="friend-card">
+                                <div class="friend-avatar">
+                                    <i class="fas ${userData.avatar ? 'fa-' + userData.avatar : 'fa-user-circle'}"></i>
+                                </div>
+                                <div class="friend-info">
+                                    <h4>${escapeHtml(userData.nome || 'Utilizador')}</h4>
+                                    <p>${userData.email}</p>
+                                    <span class="friend-turma">${userData.turma ? 'Turma: ' + userData.turma : ''}</span>
+                                </div>
+                                <button class="chat-btn" data-id="${amigoId}" data-nome="${escapeHtml(userData.nome || 'Utilizador')}">
+                                    <i class="fas fa-comment"></i> Chat
+                                </button>
+                            </div>
+                        `;
+                    }
+                }
+                container.innerHTML = html;
+                
+                document.querySelectorAll('.chat-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const amigoId = btn.dataset.id;
+                        const amigoNome = btn.dataset.nome;
+                        abrirChat(amigoId, amigoNome);
+                    });
+                });
+                
+            } catch (error) {
+                console.error('Erro:', error);
+                container.innerHTML = '<div class="error">Erro ao carregar amigos.</div>';
+            }
+        }
+
+        function abrirChat(amigoId, amigoNome) {
+            chatAmigoId = amigoId;
+            document.getElementById('chatAmigoNome').textContent = amigoNome;
+            document.getElementById('chatSection').style.display = 'flex';
+            mensagensNaoLidas = 0;
+            atualizarBadgeNotificacoes();
+            pararPiscarTitulo();
+            carregarMensagens();
+        }
+
+        function carregarMensagens() {
+            const messagesContainer = document.getElementById('chatMessages');
+            const chatId = [currentUser.uid, chatAmigoId].sort().join('_');
+            
+            if (chatUnsubscribe) {
+                chatUnsubscribe();
+            }
+            
+            const chatRef = collection(db, 'chats', chatId, 'mensagens');
+            const q = query(chatRef, orderBy('timestamp', 'asc'));
+            
+            chatUnsubscribe = onSnapshot(q, (snapshot) => {
+                const changes = snapshot.docChanges();
+                
+                changes.forEach(change => {
+                    if (change.type === 'added') {
+                        const msg = change.doc.data();
+                        const isMe = msg.remetenteId === currentUser.uid;
+                        
+                        if (!isMe && chatAmigoId !== msg.remetenteId) {
+                            mensagensNaoLidas++;
+                            atualizarBadgeNotificacoes();
+                            
+                            getDoc(doc(db, 'users', msg.remetenteId)).then((userDoc) => {
+                                const amigoNome = userDoc.exists() ? userDoc.data().nome : 'Alguém';
+                                mostrarToast(msg.texto, amigoNome);
+                            }).catch(() => {
+                                mostrarToast(msg.texto, 'Alguém');
+                            });
+                        }
+                    }
+                });
+                
+                if (snapshot.empty) {
+                    messagesContainer.innerHTML = '<div class="empty-chat"><i class="fas fa-comment-dots"></i><p>Sem mensagens. Envia uma mensagem para começar a conversa!</p></div>';
+                    return;
+                }
+                
+                let html = '';
+                snapshot.forEach(doc => {
+                    const msg = doc.data();
+                    const isMe = msg.remetenteId === currentUser.uid;
+                    const hora = msg.timestamp?.toDate ? new Date(msg.timestamp.toDate()).toLocaleTimeString('pt-PT', {hour: '2-digit', minute:'2-digit'}) : '';
+                    html += `
+                        <div class="chat-message ${isMe ? 'me' : 'other'}">
+                            <div class="message-bubble">
+                                <p>${escapeHtml(msg.texto)}</p>
+                                <small>${hora}</small>
+                            </div>
+                        </div>
+                    `;
+                });
+                messagesContainer.innerHTML = html;
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                
+                if (chatAmigoId) {
+                    mensagensNaoLidas = 0;
+                    atualizarBadgeNotificacoes();
+                    pararPiscarTitulo();
+                }
+            });
+        }
+
+        // Enviar mensagem
+        document.getElementById('sendMessageBtn')?.addEventListener('click', async () => {
+            const input = document.getElementById('chatInput');
+            const texto = input.value.trim();
+            if (!texto || !chatAmigoId) return;
+            
+            const chatId = [currentUser.uid, chatAmigoId].sort().join('_');
+            
+            try {
+                await addDoc(collection(db, 'chats', chatId, 'mensagens'), {
+                    remetenteId: currentUser.uid,
+                    texto: texto,
+                    timestamp: new Date()
+                });
+                input.value = '';
+            } catch (error) {
+                console.error('Erro ao enviar:', error);
+                alert('Erro ao enviar mensagem.');
+            }
+        });
+
+        document.getElementById('closeChatBtn')?.addEventListener('click', () => {
+            if (chatUnsubscribe) {
+                chatUnsubscribe();
+            }
+            document.getElementById('chatSection').style.display = 'none';
+            chatAmigoId = null;
+        });
+
+        document.getElementById('chatInput')?.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                document.getElementById('sendMessageBtn').click();
+            }
+        });
+
+        // Pesquisar utilizadores
+        document.getElementById('searchBtn').addEventListener('click', async () => {
+            const searchTerm = document.getElementById('searchInput').value.trim().toLowerCase();
+            if (!searchTerm) {
+                alert('Digite um nome ou email para procurar.');
+                return;
+            }
+            
+            const resultsDiv = document.getElementById('searchResults');
+            resultsDiv.innerHTML = '<div class="loading">A procurar...</div>';
+            
+            try {
+                const usersQuery = query(collection(db, 'users'));
+                const snapshot = await getDocs(usersQuery);
+                
+                const results = [];
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    if (doc.id !== currentUser.uid && 
+                        (data.nome?.toLowerCase().includes(searchTerm) || 
+                         data.email?.toLowerCase().includes(searchTerm))) {
+                        results.push({ id: doc.id, ...data });
+                    }
+                });
+                
+                if (results.length === 0) {
+                    resultsDiv.innerHTML = '<div class="empty-state">Nenhum utilizador encontrado.</div>';
+                    return;
+                }
+                
+                const amigosIds = await getAmigosIds();
+                const pedidosPendentesIds = await getPedidosPendentesIds();
+                
+                let html = '<div class="search-results-grid">';
+                for (const user of results) {
+                    const isFriend = amigosIds.has(user.id);
+                    const hasPendingSent = pedidosPendentesIds.sent.has(user.id);
+                    const hasPendingReceived = pedidosPendentesIds.received.has(user.id);
+                    
+                    let buttonHtml = '';
+                    if (isFriend) {
+                        buttonHtml = '<span class="friend-badge"><i class="fas fa-check"></i> Amigo</span>';
+                    } else if (hasPendingSent) {
+                        buttonHtml = '<span class="pending-badge"><i class="fas fa-clock"></i> Pendente</span>';
+                    } else if (hasPendingReceived) {
+                        buttonHtml = '<span class="pending-badge"><i class="fas fa-clock"></i> Pedido recebido</span>';
+                    } else {
+                        buttonHtml = `<button class="add-friend-btn" data-uid="${user.id}"><i class="fas fa-user-plus"></i> Adicionar</button>`;
+                    }
+                    
+                    html += `
+                        <div class="search-result-card">
+                            <i class="fas fa-user-circle"></i>
+                            <div class="result-info">
+                                <strong>${escapeHtml(user.nome || 'Utilizador')}</strong>
+                                <small>${user.email}</small>
+                                <small class="result-turma">${user.turma ? 'Turma: ' + user.turma : ''}</small>
+                            </div>
+                            ${buttonHtml}
+                        </div>
+                    `;
+                }
+                html += '</div>';
+                resultsDiv.innerHTML = html;
+                
+                document.querySelectorAll('.add-friend-btn').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const amigoId = btn.dataset.uid;
+                        await enviarPedidoAmizade(amigoId);
+                        btn.innerHTML = '<i class="fas fa-check"></i> Enviado!';
+                        btn.disabled = true;
+                        btn.classList.add('sent');
+                    });
+                });
+                
+            } catch (error) {
+                console.error('Erro:', error);
+                resultsDiv.innerHTML = '<div class="error">Erro na pesquisa. Tenta novamente.</div>';
+            }
+        });
+        
+        async function getAmigosIds() {
+            const enviadosQuery = query(
+                collection(db, 'amizades'), 
+                where('utilizadorId', '==', currentUser.uid), 
+                where('status', '==', 'aceite')
+            );
+            const recebidosQuery = query(
+                collection(db, 'amizades'), 
+                where('amigoId', '==', currentUser.uid), 
+                where('status', '==', 'aceite')
+            );
+            
+            const [enviados, recebidos] = await Promise.all([getDocs(enviadosQuery), getDocs(recebidosQuery)]);
+            const ids = new Set();
+            enviados.forEach(d => ids.add(d.data().amigoId));
+            recebidos.forEach(d => ids.add(d.data().utilizadorId));
+            return ids;
+        }
+        
+        async function getPedidosPendentesIds() {
+            const enviadosQuery = query(
+                collection(db, 'amizades'), 
+                where('utilizadorId', '==', currentUser.uid), 
+                where('status', '==', 'pendente')
+            );
+            const recebidosQuery = query(
+                collection(db, 'amizades'), 
+                where('amigoId', '==', currentUser.uid), 
+                where('status', '==', 'pendente')
+            );
+            
+            const [enviados, recebidos] = await Promise.all([getDocs(enviadosQuery), getDocs(recebidosQuery)]);
+            const sent = new Set();
+            const received = new Set();
+            
+            enviados.forEach(d => sent.add(d.data().amigoId));
+            recebidos.forEach(d => received.add(d.data().utilizadorId));
+            
+            return { sent, received };
+        }
+        
+        async function enviarPedidoAmizade(amigoId) {
+            await addDoc(collection(db, 'amizades'), {
+                utilizadorId: currentUser.uid,
+                amigoId: amigoId,
+                status: 'pendente',
+                dataPedido: new Date().toISOString()
+            });
+            alert('Pedido de amizade enviado! ✅');
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

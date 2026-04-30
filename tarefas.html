@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minhas Tarefas - TaskManager Escolar</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <div class="logo">
+                <i class="fas fa-tasks"></i>
+                <span>TaskManager Escolar</span>
+            </div>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="index.html">Início</a></li>
+                <li><a href="login.html">Login</a></li>
+                <li><a href="registar.html">Registar</a></li>
+            </ul>
+            <div class="user-info" id="userInfo" style="display: none;">
+                <i class="fas fa-user-circle"></i>
+                <span id="userName"></span>
+                <a href="logout.html" class="logout-btn">Sair</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <div class="dashboard-container">
+            <aside class="sidebar">
+                <div class="user-profile">
+                    <i class="fas fa-user-graduate"></i>
+                    <h3 id="userNomeDisplay">Carregando...</h3>
+                    <p id="userEmailDisplay"></p>
+                </div>
+                <nav class="sidebar-nav">
+                    <a href="dashboard.html">
+                        <i class="fas fa-home"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="tarefas.html" class="active">
+                        <i class="fas fa-tasks"></i>
+                        <span>Minhas Tarefas</span>
+                    </a>
+                    <a href="amigos.html">
+                        <i class="fas fa-user-friends"></i>
+                        <span>Amigos</span>
+                    </a>
+                    <a href="equipas.html">
+                        <i class="fas fa-users"></i>
+                        <span>Equipas</span>
+                    </a>
+                    <a href="perfil.html">
+                        <i class="fas fa-user-circle"></i>
+                        <span>Meu Perfil</span>
+                    </a>
+                </nav>
+            </aside>
+
+            <div class="dashboard-content">
+                <div class="welcome-section">
+                    <h1><i class="fas fa-tasks"></i> Minhas Tarefas</h1>
+                    <p>Gerir e organizar as tuas tarefas escolares</p>
+                </div>
+
+                <!-- Filtros -->
+                <div class="filtros-container">
+                    <div class="filtros">
+                        <button class="filtro-btn active" data-filtro="todas">Todas</button>
+                        <button class="filtro-btn" data-filtro="pendente">Pendentes</button>
+                        <button class="filtro-btn" data-filtro="fazendo">Em Andamento</button>
+                        <button class="filtro-btn" data-filtro="concluida">Concluídas</button>
+                    </div>
+                    <button id="novaTarefaBtn" class="btn-nova-tarefa">
+                        <i class="fas fa-plus"></i> Nova Tarefa
+                    </button>
+                </div>
+
+                <!-- Lista de tarefas -->
+                <div id="tarefasList" class="tarefas-container">
+                    <div class="loading">A carregar tarefas...</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Nova Tarefa -->
+    <div id="tarefaModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-plus-circle"></i> Nova Tarefa</h2>
+                <span class="close">&times;</span>
+            </div>
+            <form id="formTarefa">
+                <div class="form-group">
+                    <label><i class="fas fa-tag"></i> Título *</label>
+                    <input type="text" id="titulo" required placeholder="Ex: Estudar para o teste de Matemática">
+                    <div class="error-message" id="tituloError"></div>
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fas fa-align-left"></i> Descrição</label>
+                    <textarea id="descricao" rows="3" placeholder="Detalhes da tarefa..."></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-flag"></i> Prioridade</label>
+                        <select id="prioridade">
+                            <option value="baixa">🟢 Baixa</option>
+                            <option value="media" selected>🟡 Média</option>
+                            <option value="alta">🔴 Alta</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label><i class="fas fa-chart-line"></i> Status</label>
+                        <select id="status">
+                            <option value="pendente">⏳ Pendente</option>
+                            <option value="fazendo">🔄 Em Andamento</option>
+                            <option value="concluida">✅ Concluída</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-calendar"></i> Prazo</label>
+                        <input type="date" id="prazo">
+                    </div>
+
+                    <div class="form-group">
+                        <label><i class="fas fa-tag"></i> Categoria</label>
+                        <select id="categoria">
+                            <option value="">Selecionar...</option>
+                            <option value="matematica">📐 Matemática</option>
+                            <option value="portugues">📖 Português</option>
+                            <option value="historia">🏛️ História</option>
+                            <option value="ciencias">🔬 Ciências</option>
+                            <option value="ingles">🇬🇧 Inglês</option>
+                            <option value="outro">📚 Outro</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fas fa-users"></i> Equipa (opcional)</label>
+                    <select id="equipaId">
+                        <option value="">Sem equipa</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn-submit">
+                    <i class="fas fa-save"></i> Guardar Tarefa
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Editar Tarefa (mesmo estilo) -->
+    <div id="editarModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-edit"></i> Editar Tarefa</h2>
+                <span class="close-editar">&times;</span>
+            </div>
+            <form id="formEditarTarefa">
+                <input type="hidden" id="editId">
+                <div class="form-group">
+                    <label>Título *</label>
+                    <input type="text" id="editTitulo" required>
+                </div>
+                <div class="form-group">
+                    <label>Descrição</label>
+                    <textarea id="editDescricao" rows="3"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Prioridade</label>
+                        <select id="editPrioridade">
+                            <option value="baixa">Baixa</option>
+                            <option value="media">Média</option>
+                            <option value="alta">Alta</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select id="editStatus">
+                            <option value="pendente">Pendente</option>
+                            <option value="fazendo">Em Andamento</option>
+                            <option value="concluida">Concluída</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Prazo</label>
+                        <input type="date" id="editPrazo">
+                    </div>
+                    <div class="form-group">
+                        <label>Categoria</label>
+                        <select id="editCategoria">
+                            <option value="">Selecionar...</option>
+                            <option value="matematica">Matemática</option>
+                            <option value="portugues">Português</option>
+                            <option value="historia">História</option>
+                            <option value="ciencias">Ciências</option>
+                            <option value="ingles">Inglês</option>
+                            <option value="outro">Outro</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn-submit">Atualizar Tarefa</button>
+            </form>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 - TaskManager Escolar | Escola Secundária Dr. Joaquim de Carvalho</p>
+    </footer>
+
+    <script type="module">
+        import { auth, db } from './config.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
+        import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, getDoc, orderBy } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+        let currentUser = null;
+        let currentFiltro = 'todas';
+
+        // Verificar autenticação
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            currentUser = user;
+            
+            // Mostrar info do user
+            document.getElementById('navLinks').style.display = 'none';
+            document.getElementById('userInfo').style.display = 'flex';
+            document.getElementById('userName').textContent = user.email.split('@')[0];
+            
+            // Carregar perfil
+            const userDoc = await getDoc(doc(db, 'users', user.uid));
+            if (userDoc.exists()) {
+                document.getElementById('userNomeDisplay').textContent = userDoc.data().nome;
+                document.getElementById('userEmailDisplay').textContent = user.email;
+            }
+            
+            // Carregar equipas para o select
+            await carregarEquipasSelect();
+            
+            // Carregar tarefas
+            await carregarTarefas();
+        });
+
+        // Carregar equipas do user
+        async function carregarEquipasSelect() {
+            try {
+                const equipasQuery = query(collection(db, 'equipas'), where('membros', 'array-contains', currentUser.uid));
+                const querySnapshot = await getDocs(equipasQuery);
+                
+                const select = document.getElementById('equipaId');
+                select.innerHTML = '<option value="">Sem equipa</option>';
+                
+                querySnapshot.forEach((doc) => {
+                    const equipa = doc.data();
+                    select.innerHTML += `<option value="${doc.id}">${equipa.nome}</option>`;
+                });
+            } catch (error) {
+                console.error('Erro ao carregar equipas:', error);
+            }
+        }
+
+        // Carregar tarefas
+        async function carregarTarefas() {
+            const container = document.getElementById('tarefasList');
+            container.innerHTML = '<div class="loading">A carregar tarefas...</div>';
+            
+            try {
+                let tarefasQuery = query(collection(db, 'tarefas'), where('utilizadorId', '==', currentUser.uid), orderBy('dataCriacao', 'desc'));
+                const querySnapshot = await getDocs(tarefasQuery);
+                
+                if (querySnapshot.empty) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-check-circle"></i>
+                            <p>Não tens tarefas!</p>
+                            <button onclick="document.getElementById('tarefaModal').style.display='flex'" class="btn-small">+ Criar Primeira Tarefa</button>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                let tarefas = [];
+                querySnapshot.forEach((doc) => {
+                    tarefas.push({ id: doc.id, ...doc.data() });
+                });
+                
+                // Aplicar filtro
+                let tarefasFiltradas = tarefas;
+                if (currentFiltro !== 'todas') {
+                    tarefasFiltradas = tarefas.filter(t => t.status === currentFiltro);
+                }
+                
+                if (tarefasFiltradas.length === 0) {
+                    container.innerHTML = `<div class="empty-state"><i class="fas fa-filter"></i><p>Nenhuma tarefa ${currentFiltro === 'pendente' ? 'pendente' : currentFiltro === 'fazendo' ? 'em andamento' : 'concluída'}.</p></div>`;
+                    return;
+                }
+                
+                container.innerHTML = tarefasFiltradas.map(tarefa => `
+                    <div class="tarefa-card" data-id="${tarefa.id}">
+                        <div class="tarefa-status ${tarefa.status}">
+                            <i class="fas ${tarefa.status === 'concluida' ? 'fa-check-circle' : tarefa.status === 'fazendo' ? 'fa-spinner fa-pulse' : 'fa-clock'}"></i>
+                        </div>
+                        <div class="tarefa-content">
+                            <h3>${escapeHtml(tarefa.titulo)}</h3>
+                            <p>${escapeHtml(tarefa.descricao || 'Sem descrição')}</p>
+                            <div class="tarefa-meta">
+                                ${tarefa.prazo ? `<span class="meta-item ${new Date(tarefa.prazo) < new Date() && tarefa.status !== 'concluida' ? 'atrasado' : ''}"><i class="fas fa-calendar"></i> ${new Date(tarefa.prazo).toLocaleDateString('pt-PT')}</span>` : ''}
+                                ${tarefa.categoria ? `<span class="meta-item"><i class="fas fa-tag"></i> ${tarefa.categoria}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="tarefa-actions">
+                            <span class="prioridade-badge prioridade-${tarefa.prioridade || 'baixa'}">${tarefa.prioridade || 'baixa'}</span>
+                            <button class="btn-edit" data-id="${tarefa.id}" title="Editar"><i class="fas fa-edit"></i></button>
+                            <button class="btn-delete" data-id="${tarefa.id}" title="Eliminar"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+                
+                // Adicionar event listeners
+                document.querySelectorAll('.btn-edit').forEach(btn => {
+                    btn.addEventListener('click', () => abrirEditar(btn.dataset.id));
+                });
+                document.querySelectorAll('.btn-delete').forEach(btn => {
+                    btn.addEventListener('click', () => eliminarTarefa(btn.dataset.id));
+                });
+                
+            } catch (error) {
+                console.error('Erro ao carregar tarefas:', error);
+                container.innerHTML = '<div class="error">Erro ao carregar tarefas. Tenta novamente.</div>';
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Nova Tarefa
+        document.getElementById('novaTarefaBtn').addEventListener('click', () => {
+            document.getElementById('formTarefa').reset();
+            document.getElementById('tarefaModal').style.display = 'flex';
+        });
+
+        document.querySelector('.close').addEventListener('click', () => {
+            document.getElementById('tarefaModal').style.display = 'none';
+        });
+
+        document.getElementById('formTarefa').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const titulo = document.getElementById('titulo').value;
+            if (!titulo) {
+                document.getElementById('tituloError').textContent = 'Título é obrigatório';
+                return;
+            }
+            
+            const tarefaData = {
+                titulo: titulo,
+                descricao: document.getElementById('descricao').value,
+                prioridade: document.getElementById('prioridade').value,
+                status: document.getElementById('status').value,
+                prazo: document.getElementById('prazo').value || null,
+                categoria: document.getElementById('categoria').value,
+                equipaId: document.getElementById('equipaId').value || null,
+                utilizadorId: currentUser.uid,
+                dataCriacao: new Date().toISOString()
+            };
+            
+            try {
+                await addDoc(collection(db, 'tarefas'), tarefaData);
+                document.getElementById('tarefaModal').style.display = 'none';
+                await carregarTarefas();
+            } catch (error) {
+                console.error('Erro ao criar tarefa:', error);
+                alert('Erro ao criar tarefa. Tenta novamente.');
+            }
+        });
+
+        // Abrir editar
+        async function abrirEditar(id) {
+            const tarefaDoc = await getDoc(doc(db, 'tarefas', id));
+            if (!tarefaDoc.exists()) return;
+            
+            const tarefa = tarefaDoc.data();
+            document.getElementById('editId').value = id;
+            document.getElementById('editTitulo').value = tarefa.titulo;
+            document.getElementById('editDescricao').value = tarefa.descricao || '';
+            document.getElementById('editPrioridade').value = tarefa.prioridade || 'baixa';
+            document.getElementById('editStatus').value = tarefa.status || 'pendente';
+            document.getElementById('editPrazo').value = tarefa.prazo || '';
+            document.getElementById('editCategoria').value = tarefa.categoria || '';
+            
+            document.getElementById('editarModal').style.display = 'flex';
+        }
+
+        document.querySelector('.close-editar').addEventListener('click', () => {
+            document.getElementById('editarModal').style.display = 'none';
+        });
+
+        document.getElementById('formEditarTarefa').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const id = document.getElementById('editId').value;
+            const tarefaRef = doc(db, 'tarefas', id);
+            
+            const updatedData = {
+                titulo: document.getElementById('editTitulo').value,
+                descricao: document.getElementById('editDescricao').value,
+                prioridade: document.getElementById('editPrioridade').value,
+                status: document.getElementById('editStatus').value,
+                prazo: document.getElementById('editPrazo').value || null,
+                categoria: document.getElementById('editCategoria').value,
+                dataAtualizacao: new Date().toISOString()
+            };
+            
+            try {
+                await updateDoc(tarefaRef, updatedData);
+                document.getElementById('editarModal').style.display = 'none';
+                await carregarTarefas();
+            } catch (error) {
+                console.error('Erro ao atualizar:', error);
+                alert('Erro ao atualizar tarefa.');
+            }
+        });
+
+        // Eliminar tarefa
+        async function eliminarTarefa(id) {
+            if (confirm('Tens a certeza que queres eliminar esta tarefa?')) {
+                try {
+                    await deleteDoc(doc(db, 'tarefas', id));
+                    await carregarTarefas();
+                } catch (error) {
+                    console.error('Erro ao eliminar:', error);
+                    alert('Erro ao eliminar tarefa.');
+                }
+            }
+        }
+
+        // Filtros
+        document.querySelectorAll('.filtro-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filtro-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentFiltro = btn.dataset.filtro;
+                carregarTarefas();
+            });
+        });
+
+        // Fechar modais ao clicar fora
+        window.onclick = (event) => {
+            if (event.target.classList.contains('modal')) {
+                event.target.style.display = 'none';
+            }
+        };
+    </script>
+</body>
+</html>

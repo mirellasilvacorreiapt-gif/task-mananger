@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Criar Conta - TaskManager Escolar</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <div class="logo">
+                <i class="fas fa-tasks"></i>
+                <span>TaskManager Escolar</span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Início</a></li>
+                <li><a href="login.html">Login</a></li>
+                <li><a href="registar.html" class="active">Registar</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <div class="auth-container">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <i class="fas fa-user-plus"></i>
+                    <h2>Criar Conta</h2>
+                    <p>Regista-te para começar a gerir as tuas tarefas</p>
+                </div>
+
+                <form id="registarForm" class="auth-form">
+                    <div class="form-group">
+                        <label for="nome">
+                            <i class="fas fa-user"></i>
+                            Nome Completo
+                        </label>
+                        <input type="text" id="nome" name="nome" placeholder="Ex: João Silva" required>
+                        <div class="error-message" id="nomeError"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">
+                            <i class="fas fa-envelope"></i>
+                            Email
+                        </label>
+                        <input type="email" id="email" name="email" placeholder="exemplo@escola.com" required>
+                        <div class="error-message" id="emailError"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">
+                            <i class="fas fa-lock"></i>
+                            Palavra-passe
+                        </label>
+                        <input type="password" id="password" name="password" placeholder="Mínimo 6 caracteres" required>
+                        <div class="error-message" id="passwordError"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="confirmPassword">
+                            <i class="fas fa-lock"></i>
+                            Confirmar Palavra-passe
+                        </label>
+                        <input type="password" id="confirmPassword" name="confirmPassword" required>
+                        <div class="error-message" id="confirmError"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="turma">
+                            <i class="fas fa-graduation-cap"></i>
+                            Turma (opcional)
+                        </label>
+                        <input type="text" id="turma" name="turma" placeholder="Ex: 12ºA">
+                    </div>
+
+                    <button type="submit" class="btn-submit">
+                        <i class="fas fa-user-plus"></i>
+                        Registar
+                    </button>
+                </form>
+
+                <div class="auth-footer">
+                    <p>Já tens conta? <a href="login.html">Fazer Login</a></p>
+                </div>
+
+                <div id="globalError" class="global-error"></div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 - TaskManager Escolar | Escola Secundária Dr. Joaquim de Carvalho</p>
+    </footer>
+
+    <script type="module">
+        import { auth, db } from './config.js';
+        import { createUserWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
+        import { doc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+        // Elementos do DOM
+        const form = document.getElementById('registarForm');
+        const nomeInput = document.getElementById('nome');
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const confirmInput = document.getElementById('confirmPassword');
+        const turmaInput = document.getElementById('turma');
+        const globalErrorDiv = document.getElementById('globalError');
+
+        // Função para mostrar erro
+        function mostrarErro(elementId, mensagem) {
+            const errorDiv = document.getElementById(elementId);
+            errorDiv.textContent = mensagem;
+            errorDiv.style.display = 'block';
+        }
+
+        function limparErro(elementId) {
+            const errorDiv = document.getElementById(elementId);
+            errorDiv.textContent = '';
+            errorDiv.style.display = 'none';
+        }
+
+        // Validação JavaScript (obrigatória pelo enunciado)
+        function validarFormulario() {
+            let valido = true;
+
+            // Validar nome
+            if (nomeInput.value.trim().length < 3) {
+                mostrarErro('nomeError', 'Nome deve ter pelo menos 3 caracteres');
+                valido = false;
+            } else {
+                limparErro('nomeError');
+            }
+
+            // Validar email
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(emailInput.value)) {
+                mostrarErro('emailError', 'Email inválido');
+                valido = false;
+            } else {
+                limparErro('emailError');
+            }
+
+            // Validar password (mínimo 6 caracteres)
+            if (passwordInput.value.length < 6) {
+                mostrarErro('passwordError', 'Palavra-passe deve ter pelo menos 6 caracteres');
+                valido = false;
+            } else {
+                limparErro('passwordError');
+            }
+
+            // Validar confirmação de password
+            if (passwordInput.value !== confirmInput.value) {
+                mostrarErro('confirmError', 'As palavras-passe não coincidem');
+                valido = false;
+            } else {
+                limparErro('confirmError');
+            }
+
+            return valido;
+        }
+
+        // Processar registo
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Limpar erros globais
+            globalErrorDiv.style.display = 'none';
+            globalErrorDiv.textContent = '';
+
+            // Validar antes de enviar
+            if (!validarFormulario()) {
+                return;
+            }
+
+            const nome = nomeInput.value.trim();
+            const email = emailInput.value;
+            const password = passwordInput.value;
+            const turma = turmaInput.value.trim();
+
+            // Mostrar loading no botão
+            const submitBtn = document.querySelector('.btn-submit');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> A processar...';
+            submitBtn.disabled = true;
+
+            try {
+                // Criar utilizador no Firebase Authentication
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+
+                // Atualizar perfil com o nome
+                await updateProfile(user, {
+                    displayName: nome
+                });
+
+                // Guardar dados adicionais no Firestore
+                await setDoc(doc(db, 'users', user.uid), {
+                    nome: nome,
+                    email: email,
+                    turma: turma || '',
+                    dataRegisto: new Date().toISOString(),
+                    totalTarefas: 0,
+                    tarefasConcluidas: 0
+                });
+
+                // Redirecionar para o dashboard
+                window.location.href = 'dashboard.html';
+
+            } catch (error) {
+                console.error('Erro no registo:', error);
+                
+                // Mensagens de erro específicas
+                let mensagemErro = 'Erro ao criar conta. Tenta novamente.';
+                if (error.code === 'auth/email-already-in-use') {
+                    mensagemErro = 'Este email já está registado. Faz login.';
+                } else if (error.code === 'auth/invalid-email') {
+                    mensagemErro = 'Email inválido.';
+                } else if (error.code === 'auth/weak-password') {
+                    mensagemErro = 'Palavra-passe muito fraca. Usa pelo menos 6 caracteres.';
+                }
+                
+                globalErrorDiv.textContent = mensagemErro;
+                globalErrorDiv.style.display = 'block';
+            } finally {
+                // Restaurar botão
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Validação em tempo real
+        nomeInput.addEventListener('input', () => {
+            if (nomeInput.value.trim().length >= 3) {
+                limparErro('nomeError');
+            }
+        });
+
+        emailInput.addEventListener('input', () => {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (emailRegex.test(emailInput.value)) {
+                limparErro('emailError');
+            }
+        });
+
+        passwordInput.addEventListener('input', () => {
+            if (passwordInput.value.length >= 6) {
+                limparErro('passwordError');
+            }
+            if (confirmInput.value && passwordInput.value === confirmInput.value) {
+                limparErro('confirmError');
+            }
+        });
+
+        confirmInput.addEventListener('input', () => {
+            if (passwordInput.value === confirmInput.value) {
+                limparErro('confirmError');
+            } else {
+                mostrarErro('confirmError', 'As palavras-passe não coincidem');
+            }
+        });
+    </script>
+</body>
+</html>
